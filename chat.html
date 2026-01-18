@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProChat Realtime</title>
+    <script src="https://cdn.tailwindcss.com"></script> <style>
+        .chat-bg { background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); }
+    </style>
+</head>
+<body class="bg-gray-200 h-screen flex justify-center items-center">
+
+<div class="w-full max-w-md h-[90vh] bg-white flex flex-col shadow-2xl rounded-lg overflow-hidden">
+    <div class="bg-[#075e54] p-4 text-white flex items-center gap-3">
+        <div class="w-10 h-10 bg-gray-300 rounded-full"></div>
+        <span class="font-bold">Global Chat Room</span>
+    </div>
+
+    <div id="chatWindow" class="flex-1 p-4 overflow-y-auto chat-bg flex flex-col gap-2"></div>
+
+    <div class="p-3 bg-gray-100 flex gap-2">
+        <input id="msgInput" type="text" placeholder="Type a message..." class="flex-1 p-2 rounded-full border-none outline-none px-4">
+        <button id="sendBtn" class="bg-[#075e54] text-white p-3 rounded-full hover:bg-[#128c7e]">➤</button>
+    </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+  import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+  // TODO: Replace with YOUR Firebase Config from Step 1
+  const firebaseConfig = {
+    apiKey: "AIzaSyCWokv2TR7nJUo1BJ13RBkuGr54qFHkmyg",
+  authDomain: "niitchatapp-62245.firebaseapp.com",
+  databaseURL: "https://niitchatapp-62245-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "niitchatapp-62245",
+  storageBucket: "niitchatapp-62245.firebasestorage.app",
+  messagingSenderId: "947950346877",
+  appId: "1:947950346877:web:d7606d528d1302ff634714",
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  const messagesCol = collection(db, "messages");
+
+  const chatWindow = document.getElementById('chatWindow');
+  const msgInput = document.getElementById('msgInput');
+  const sendBtn = document.getElementById('sendBtn');
+
+  // 1. Message Send Karne Ka Function
+  async function sendMessage() {
+    const text = msgInput.value.trim();
+    if (text !== "") {
+        await addDoc(messagesCol, {
+            text: text,
+            createdAt: serverTimestamp(),
+            user: "User_" + Math.floor(Math.random() * 1000) // Random User ID
+        });
+        msgInput.value = "";
+    }
+  }
+
+  // 2. Real-time Messages Receive Karna
+  const q = query(messagesCol, orderBy("createdAt", "asc"));
+  onSnapshot(q, (snapshot) => {
+    chatWindow.innerHTML = ""; // Clear purane msgs
+    snapshot.forEach((doc) => {
+        const data = doc.data();
+        const msgDiv = document.createElement('div');
+        msgDiv.className = `max-w-[80%] p-2 rounded-lg text-sm ${data.text ? 'block' : 'hidden'}`;
+        
+        // Style: Sent vs Received (Simplification ke liye sabko abhi left-right adjust kar sakte hain)
+        msgDiv.style.alignSelf = "flex-start";
+        msgDiv.style.backgroundColor = "white";
+        msgDiv.style.boxShadow = "0 1px 2px rgba(0,0,0,0.1)";
+        
+        msgDiv.innerText = data.text;
+        chatWindow.appendChild(msgDiv);
+    });
+    chatWindow.scrollTop = chatWindow.scrollHeight;
+  });
+
+  // Events
+  sendBtn.addEventListener('click', sendMessage);
+  msgInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') sendMessage(); });
+
+</script>
+</body>
+</html>
